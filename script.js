@@ -1,78 +1,97 @@
-const navLinks = document.querySelectorAll('.nav-links a');
-const form = document.querySelector('#contact-form');
-const formStatus = document.querySelector('#form-status');
-const themeToggle = document.querySelector('#theme-toggle');
 const body = document.body;
+const themeToggle = document.getElementById("themeToggle");
+const themeIcon = document.querySelector(".theme-icon");
+const menuToggle = document.getElementById("menuToggle");
+const navLinks = document.getElementById("navLinks");
+const reveals = document.querySelectorAll(".reveal");
+const counters = document.querySelectorAll(".stat-number");
+const contactForm = document.getElementById("contactForm");
 
-const revealElements = document.querySelectorAll('.reveal');
-
-function handleReveal() {
-  const triggerBottom = window.innerHeight * 0.85;
-  revealElements.forEach((element) => {
-    const elementTop = element.getBoundingClientRect().top;
-    if (elementTop < triggerBottom) {
-      element.classList.add('animate');
-    }
-  });
-}
-
-navLinks.forEach((link) => {
-  link.addEventListener('click', () => {
-    navLinks.forEach((item) => item.classList.remove('active'));
-    link.classList.add('active');
-  });
-});
-
-window.addEventListener('scroll', () => {
-  const fromTop = window.scrollY + 100;
-  navLinks.forEach((link) => {
-    const section = document.querySelector(link.hash);
-    if (!section) return;
-    if (section.offsetTop <= fromTop && section.offsetTop + section.offsetHeight > fromTop) {
-      navLinks.forEach((item) => item.classList.remove('active'));
-      link.classList.add('active');
-    }
-  });
-  handleReveal();
-});
-
-window.addEventListener('load', () => {
-  handleReveal();
-  const savedTheme = localStorage.getItem('theme');
-  if (savedTheme === 'light') {
-    body.classList.add('light');
+function setTheme(theme) {
+  if (theme === "light") {
+    body.classList.add("light");
+    themeIcon.textContent = "☀️";
+  } else {
+    body.classList.remove("light");
+    themeIcon.textContent = "🌙";
   }
+  localStorage.setItem("theme", theme);
+}
+
+const savedTheme = localStorage.getItem("theme") || "dark";
+setTheme(savedTheme);
+
+themeToggle.addEventListener("click", () => {
+  const nextTheme = body.classList.contains("light") ? "dark" : "light";
+  setTheme(nextTheme);
 });
 
-if (themeToggle) {
-  themeToggle.addEventListener('click', () => {
-    const isLight = body.classList.toggle('light');
-    localStorage.setItem('theme', isLight ? 'light' : 'dark');
-  });
-}
+menuToggle.addEventListener("click", () => {
+  navLinks.classList.toggle("open");
+});
 
-if (form) {
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const name = form.name.value.trim();
-    const email = form.email.value.trim();
-    const message = form.message.value.trim();
+document.querySelectorAll(".nav-links a").forEach((link) => {
+  link.addEventListener("click", () => navLinks.classList.remove("open"));
+});
 
-    if (!name || !email || !message) {
-      showMessage('Please complete all fields before sending.', false);
-      return;
+const revealObserver = new IntersectionObserver(
+  (entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("active");
+      }
+    });
+  },
+  { threshold: 0.12 }
+);
+
+reveals.forEach((el) => revealObserver.observe(el));
+
+function animateCounter(counter) {
+  const target = Number(counter.dataset.target);
+  const duration = 1600;
+  let start = 0;
+  const increment = target / (duration / 16);
+
+  function update() {
+    start += increment;
+    if (start < target) {
+      counter.textContent = Math.floor(start);
+      requestAnimationFrame(update);
+    } else {
+      counter.textContent = target;
     }
+  }
 
-    showMessage('Thanks for reaching out! I’ll review your message and respond shortly.', true);
-    form.reset();
-  });
+  update();
 }
 
-function showMessage(message, success) {
-  formStatus.textContent = message;
-  formStatus.style.color = success ? 'var(--success)' : 'var(--warn)';
-  formStatus.style.opacity = '1';
-  setTimeout(() => {
-    formStatus.style.opacity = '0';
-  }, 4500);
-}
+const counterObserver = new IntersectionObserver(
+  (entries, observer) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        animateCounter(entry.target);
+        observer.unobserve(entry.target);
+      }
+    });
+  },
+  { threshold: 0.5 }
+);
+
+counters.forEach((counter) => counterObserver.observe(counter));
+
+contactForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+
+  const name = document.getElementById("name").value.trim();
+  const email = document.getElementById("email").value.trim();
+  const subject = document.getElementById("subject").value.trim();
+  const message = document.getElementById("message").value.trim();
+
+  const mailSubject = encodeURIComponent(subject);
+  const mailBody = encodeURIComponent(
+    `Name: ${name}\nEmail: ${email}\n\nMessage:\n${message}`
+  );
+
+  window.location.href = `mailto:ritesh_dedhia82@yahoo.com?subject=${mailSubject}&body=${mailBody}`;
+});
